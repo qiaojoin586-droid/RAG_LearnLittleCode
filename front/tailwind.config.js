@@ -8,8 +8,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        heading: ["'Noto Serif SC'", 'serif'],
-        body: ["'Noto Sans SC'", 'sans-serif'],
+        heading: ["'Noto Sans SC'", "'PingFang SC'", "'Microsoft YaHei'", 'sans-serif'],
+        body: ["'Noto Sans SC'", "'PingFang SC'", "'Microsoft YaHei'", 'sans-serif'],
         mono: ["'JetBrains Mono'", 'monospace'],
       },
       colors: {

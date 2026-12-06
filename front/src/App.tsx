@@ -22,6 +22,8 @@ export default function App() {
     } else {
       document.documentElement.classList.remove('dark');
     }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#111315' : '#f6f7f9');
   }, [theme]);
 
   return element;

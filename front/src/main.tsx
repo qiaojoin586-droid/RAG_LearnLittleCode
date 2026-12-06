@@ -16,6 +16,7 @@ import App from './App';
 import './i18n';
 import 'katex/dist/katex.min.css';
 import './index.css';
+import './styles/workbench.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
