@@ -33,7 +33,13 @@ const MAX_VIDEOS_PER_MSG = 1;
 const MAX_IMAGE_MB = 10;
 const MAX_VIDEO_MB = 50;
 
-export function useChatComposer() {
+export interface ChatComposerOptions {
+  /** 是否允许把当前详情区打开的笔记自动作为引用上下文（独立 AI 写作页应关闭） */
+  autoNoteEnabled?: boolean;
+}
+
+export function useChatComposer(options: ChatComposerOptions = {}) {
+  const autoNoteEnabled = options.autoNoteEnabled ?? true;
   const { start, stop } = useSSE();
   const { t } = useTranslation();
 
@@ -63,7 +69,7 @@ export function useChatComposer() {
 
   // 自动关联笔记：仅在未手动选择任何笔记、且未被手动解除时生效（需求边界：手动选择优先）
   const autoNote =
-    currentNote && selectedNotes.length === 0 && currentNote.id !== dismissedAutoNoteId
+    autoNoteEnabled && currentNote && selectedNotes.length === 0 && currentNote.id !== dismissedAutoNoteId
       ? currentNote
       : null;
 
