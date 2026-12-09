@@ -8,7 +8,7 @@
  * - 知识库：knowledgeApi.listDocuments() 客户端按文件名过滤
  *
  * 交互：顶部搜索输入 + 分类 Tab；Escape / 点击遮罩关闭。
- * 结果点击：笔记 → 跳转 /notes/:id；会话 → 打开 AI 浮层历史视图；知识库 → 跳转 /knowledge。
+ * 结果点击：笔记 → 跳转 /notes/:id；会话 → 跳转 /ai-writing/:sessionId；知识库 → 跳转 /knowledge。
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -22,17 +22,14 @@ import { knowledgeApi } from '../../api/knowledge';
 import { useDebounce } from '../../hooks/useDebounce';
 import { noteExcerpt } from '../../utils/noteFormat';
 import type { Note, ChatSession, KnowledgeDocument } from '../../types/api';
-import type { AssistantView } from './AIAssistantPanel';
 
 type SearchTab = 'notes' | 'sessions' | 'knowledge';
 
 interface GlobalSearchModalProps {
   onClose: () => void;
-  /** 会话结果点击 → 打开 AI 浮层历史视图 */
-  onOpenAssistant: (view: AssistantView) => void;
 }
 
-export default function GlobalSearchModal({ onClose, onOpenAssistant }: GlobalSearchModalProps) {
+export default function GlobalSearchModal({ onClose }: GlobalSearchModalProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -202,7 +199,7 @@ export default function GlobalSearchModal({ onClose, onOpenAssistant }: GlobalSe
                 key={session.id}
                 onClick={() => {
                   onClose();
-                  onOpenAssistant('history');
+                  navigate(`/ai-writing/${encodeURIComponent(session.id)}`);
                 }}
                 className="w-full flex items-center gap-2.5 px-4 py-3 text-left
                   hover:bg-[var(--color-surface-alt)] transition-colors duration-150"
