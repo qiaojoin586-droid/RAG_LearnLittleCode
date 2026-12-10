@@ -24,7 +24,7 @@ import {
   History, Plus, X, Search, FileText, HelpCircle, Send, Square,
   Brain, Paperclip, Presentation, Trash2, Pencil, RefreshCw, MessageSquare, Check, Timer,
 } from 'lucide-react';
-import { useChatComposer } from '../../hooks/useChatComposer';
+import { useChatRuntime } from '../../contexts/ChatRuntimeContext';
 import { useUserStore } from '../../stores/useUserStore';
 import type { ChatSession } from '../../types/api';
 import MessageBubble from '../chat/MessageBubble';
@@ -233,7 +233,7 @@ function SessionsView({ sessions, currentSessionId, loading, onRefresh, onOpen, 
 
 export default function AIAssistantPanel({ isVisible, view, onViewChange, onClose }: AIAssistantPanelProps) {
   const { t } = useTranslation();
-  const chat = useChatComposer();
+  const chat = useChatRuntime();
   const userAvatar = useUserStore((s) => s.userInfo?.avatar);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -260,7 +260,7 @@ export default function AIAssistantPanel({ isVisible, view, onViewChange, onClos
 
   return (
     <aside
-      className={`fixed top-14 right-0 bottom-0 w-[480px] max-w-full border-l border-[var(--color-assistant-border)]
+      className={`fixed top-0 right-0 bottom-0 w-[480px] max-w-full border-l border-[var(--color-assistant-border)]
         transition-transform duration-300 ease-in-out flex flex-col overflow-hidden
         ${isVisible ? 'translate-x-0' : 'translate-x-full'}`}
       style={{
@@ -334,7 +334,7 @@ export default function AIAssistantPanel({ isVisible, view, onViewChange, onClos
                   key={action.key}
                   onClick={() => chat.setInput(action.prompt)}
                   className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium
-                    bg-white/90 text-[#2b7de9]
+                    bg-white/90 text-[var(--color-accent)]
                     border border-white/40 backdrop-blur-sm
                     hover:bg-white transition-colors duration-200 shadow-sm"
                 >
@@ -375,12 +375,12 @@ export default function AIAssistantPanel({ isVisible, view, onViewChange, onClos
                 <div className="text-center mb-6">
                   <div className="relative mx-auto mb-4 w-20 h-20">
                     {/* 头像光晕背景 */}
-                    <div className="absolute inset-0 rounded-full bg-gradient-to-br from-[#4a9eff]/20 to-[#4a9eff]/5 blur-xl" />
-                    <div className="relative w-20 h-20 rounded-full overflow-hidden ring-2 ring-[#4a9eff]/20 ring-offset-2 ring-offset-[var(--color-assistant-bg)]">
+                    <div className="absolute inset-0 rounded-full bg-gradient-to-br from-[var(--color-accent)]/20 to-[var(--color-accent)]/5 blur-xl" />
+                    <div className="relative w-20 h-20 rounded-full overflow-hidden ring-2 ring-[var(--color-accent)]/20 ring-offset-2 ring-offset-[var(--color-assistant-bg)]">
                       <img src="/avatars/xiaoyunyun.png" alt="小云云" className="w-full h-full object-cover" />
                     </div>
                   </div>
-                  <h2 className="text-xl font-bold mb-1.5 bg-gradient-to-r from-[#1a2a4a] to-[#4a9eff] bg-clip-text text-transparent">{t('assistant.emptyTitle')}</h2>
+                  <h2 className="text-xl font-bold mb-1.5 bg-gradient-to-r from-[var(--color-text)] to-[var(--color-accent)] bg-clip-text text-transparent">{t('assistant.emptyTitle')}</h2>
                   <p className="text-xs text-[var(--color-text-secondary)]">{t('assistant.emptyDesc')}</p>
                 </div>
 
