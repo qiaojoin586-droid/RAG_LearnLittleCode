@@ -17,7 +17,12 @@ function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export default function PPTTemplates() {
+interface PPTTemplatesProps {
+  /** 嵌入模板中心时隐藏重复的页面标题与外层 max-w 包装 */
+  embedded?: boolean;
+}
+
+export default function PPTTemplates({ embedded = false }: PPTTemplatesProps) {
   const [templates, setTemplates] = useState<PptTemplateInfo[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -83,11 +88,13 @@ export default function PPTTemplates() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6">
-      <div className="flex items-center gap-2 mb-6">
-        <Presentation size={22} className="text-[var(--color-accent)]" />
-        <h1 className="text-2xl font-heading font-bold text-[var(--color-text)]">PPT 模板</h1>
-      </div>
+    <div className={embedded ? undefined : 'max-w-3xl mx-auto px-4 py-6'}>
+      {!embedded && (
+        <div className="flex items-center gap-2 mb-6">
+          <Presentation size={22} className="text-[var(--color-accent)]" />
+          <h1 className="text-2xl font-heading font-bold text-[var(--color-text)]">PPT 模板</h1>
+        </div>
+      )}
 
       {/* 提示 */}
       <p className="text-sm text-[var(--color-text-secondary)] mb-4 leading-relaxed">
