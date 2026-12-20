@@ -14,7 +14,7 @@ const zh = {
   'nav.notes': '笔记',
   'nav.chat': 'AI 对话',
   'nav.sessions': '对话历史',
-  'nav.review': '每日回顾',
+  'nav.review': '今日回顾',
   'nav.recycle_bin': '回收站',
   'nav.knowledge': '知识库',
   'nav.ppt_templates': 'PPT 模板',

@@ -24,7 +24,6 @@ import 'highlight.js/styles/github.css';
 import { reviewApi } from '../api/review';
 import { notesApi } from '../api/notes';
 import EmptyState from '../components/common/EmptyState';
-import { useReviewBridgeStore } from '../stores/useReviewBridgeStore';
 import { isHtml, htmlToMarkdown, normalizeNoteContent, escapeInlineHtml } from '../utils/markdownCompat';
 import type { ReviewRecord, ReviewStats, ReviewQuestion } from '../types/api';
 
@@ -60,9 +59,8 @@ export default function DailyReview() {
   // 竞态保护：快速连续点击时仅最新一次请求生效
   const previewReqRef = useRef(0);
 
-  // 侧边栏（SidePanel 每日回顾列表）选择桥接：点击条目 → 答题卡片与预览区同步切换
-  const selectedReviewId = useReviewBridgeStore((s) => s.selectedReviewId);
-  const selectSeq = useReviewBridgeStore((s) => s.selectSeq);
+  /** 当前正在回顾的笔记 */
+  const currentReview = reviews[currentIndex];
 
   /** 加载今日回顾列表和统计 */
   useEffect(() => {
@@ -117,16 +115,18 @@ export default function DailyReview() {
     }
   };
 
-  // 侧边栏选择同步：切换答题卡片并加载预览（reviews 异步加载完成后命中即同步）
+  // 当前条目变化（首次加载 / 列表点击 / 跳过 / 完成）时同步预览区
   useEffect(() => {
-    if (selectedReviewId === null || reviews.length === 0) return;
-    const idx = reviews.findIndex((r) => r.review_id === selectedReviewId);
-    if (idx < 0) return;
-    setCurrentIndex(idx);
-    handleSelectReview(reviews[idx]);
-    // selectSeq 驱动（同条目重复点击也会触发）；reviews 参与依赖以便加载完成后同步
+    if (currentReview) {
+      void handleSelectReview(currentReview);
+    } else if (!loading) {
+      setPreviewTitle('');
+      setPreviewContent('');
+      setPreviewLoading(false);
+    }
+    // 仅按条目切换触发；避免 reviews 更新时重复拉取
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectSeq, reviews]);
+  }, [currentReview?.review_id, loading]);
 
   /** 标记当前笔记回顾完成 */
   const handleComplete = async (quality: number) => {
@@ -137,13 +137,13 @@ export default function DailyReview() {
     try {
       await reviewApi.complete(review.review_id, quality);
       // 从列表中移除已回顾项
-      setReviews((prev) => prev.filter((r) => r.review_id !== review.review_id));
+      const remaining = reviews.filter((r) => r.review_id !== review.review_id);
+      setReviews(remaining);
+      setCurrentIndex((idx) => Math.min(idx, Math.max(0, remaining.length - 1)));
       // 更新统计
       setStats((prev) =>
         prev ? { ...prev, completed_today: prev.completed_today + 1, pending_today: Math.max(0, prev.pending_today - 1) } : prev
       );
-      // 通知侧边栏列表刷新（SidePanel 订阅 listVersion 重新拉取）
-      useReviewBridgeStore.getState().bumpList();
       toast.success('回顾完成');
     } catch {
       toast.error(t('common.error'));
@@ -151,9 +151,6 @@ export default function DailyReview() {
       setCompleting(false);
     }
   };
-
-  /** 当前正在回顾的笔记 */
-  const currentReview = reviews[currentIndex];
 
   // 切换回顾条目时清空上一条的 AI 复习题
   useEffect(() => {
@@ -211,8 +208,80 @@ export default function DailyReview() {
         </div>
       )}
 
-      {/* 主体：答题区（压缩）+ 预览区（笔记选择入口为左侧 SidePanel 列表，页面内不再重复） */}
-      <div className="flex-1 min-h-0 flex flex-col">
+      {/* 主体：左侧回顾列表 + 右侧答题区与预览区 */}
+      <div className="flex flex-1 min-h-0 gap-4">
+          {reviews.length > 0 && (
+            <aside
+              className="hidden w-[236px] shrink-0 flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-card)] md:flex"
+              aria-label="今日回顾列表"
+            >
+              <div className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--color-border)] px-4">
+                <h2 className="text-sm font-semibold text-[var(--color-text)]">今日回顾</h2>
+                <span className="rounded-full bg-[var(--color-surface-alt)] px-2 py-0.5 text-[11px] text-[var(--color-text-tertiary)]">
+                  {reviews.length}
+                </span>
+              </div>
+              <div className="wb-scroll min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
+                {reviews.map((review, idx) => {
+                  const active = idx === currentIndex;
+                  return (
+                    <button
+                      key={review.review_id}
+                      type="button"
+                      onClick={() => setCurrentIndex(idx)}
+                      aria-current={active ? 'true' : undefined}
+                      className={`wb-focus flex w-full items-start gap-2 rounded-xl px-2.5 py-2.5 text-left transition-colors ${
+                        active
+                          ? 'bg-[var(--color-accent-bg)] text-[var(--color-text)]'
+                          : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-alt)] hover:text-[var(--color-text)]'
+                      }`}
+                    >
+                      <BookOpen
+                        size={14}
+                        className={`mt-0.5 shrink-0 ${
+                          active ? 'text-[var(--color-accent)]' : 'text-[var(--color-text-tertiary)]'
+                        }`}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-medium leading-5">
+                          {review.note_title}
+                        </span>
+                        <span className="mt-0.5 block text-[10px] leading-4 text-[var(--color-text-tertiary)]">
+                          第 {review.review_count + 1} 次回顾 · 间隔 {review.interval_days} 天
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+          )}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {reviews.length > 0 && (
+            <div
+              className="wb-scroll -mx-1 mb-2 flex shrink-0 gap-1.5 overflow-x-auto px-1 pb-1 md:hidden"
+              role="group"
+              aria-label="今日回顾列表"
+            >
+              {reviews.map((review, idx) => {
+                const active = idx === currentIndex;
+                return (
+                  <button
+                    key={review.review_id}
+                    type="button"
+                    onClick={() => setCurrentIndex(idx)}
+                    className={`wb-focus shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium ${
+                      active
+                        ? 'border-[var(--color-accent)] bg-[var(--color-accent-bg)] text-[var(--color-accent)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text-secondary)]'
+                    }`}
+                  >
+                    {review.note_title}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {/* 上半：答题区（垂直空间压缩） */}
           {stats && stats.pending_today + stats.completed_today > 0 && (
             <div className="mb-3 shrink-0">
@@ -371,6 +440,7 @@ export default function DailyReview() {
                 </div>
               )}
             </div>
+          </div>
           </div>
       </div>
     </div>
