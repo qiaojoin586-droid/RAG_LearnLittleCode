@@ -7,13 +7,16 @@
  *
  * 所有页面组件使用 React.lazy() 懒加载。
  *
- * v2 变更：AI 对话唯一化为浮层后，/chat、/chat/:sessionId、/sessions
- * 已删除并重定向到 /notes（AIChat.tsx / Sessions.tsx 标记 deprecated，阶段五删除）。
+ * v3 工作台升级：
+ * - /start 开始工作台，/ 重定向到 /start；
+ * - /ai-writing 独立 AI 写作页（与右侧 AI 助手浮层共享运行时）；
+ * - /templates 模板中心（笔记模板 + PPT 模板）；
+ * - 旧 /chat、/sessions 路由重定向到 /ai-writing，保持旧链接可用。
  */
 
 import { lazy, Suspense } from 'react';
 import type { RouteObject } from 'react-router-dom';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
 import MainLayout from '../layouts/MainLayout';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
@@ -21,6 +24,7 @@ import LoadingSkeleton from '../components/common/LoadingSkeleton';
 // 懒加载页面组件
 const Login = lazy(() => import('../pages/Login'));
 const Register = lazy(() => import('../pages/Register'));
+const Start = lazy(() => import('../pages/Start'));
 const NoteList = lazy(() => import('../pages/NoteList'));
 const KnowledgeBase = lazy(() => import('../pages/KnowledgeBase'));
 const DailyReview = lazy(() => import('../pages/DailyReview'));
@@ -32,6 +36,14 @@ const PPTTemplates = lazy(() => import('../pages/PPTTemplates'));
 const Usage = lazy(() => import('../pages/Usage'));
 const ModelConfig = lazy(() => import('../pages/ModelConfig'));
 const Memory = lazy(() => import('../pages/Memory'));
+const AIWriting = lazy(() => import('../pages/AIWriting'));
+const TemplateCenter = lazy(() => import('../pages/TemplateCenter'));
+
+/** 旧 AI 路由兼容：/chat/:sessionId → /ai-writing/:sessionId */
+function ChatSessionRedirect() {
+  const { sessionId } = useParams<{ sessionId?: string }>();
+  return <Navigate to={sessionId ? `/ai-writing/${sessionId}` : '/ai-writing'} replace />;
+}
 
 /** 包装 Suspense */
 function LazyPage({ children }: { children: React.ReactNode }) {
@@ -64,7 +76,11 @@ export const routes: RouteObject[] = [
     children: [
       {
         path: '/',
-        element: <LazyPage><NoteList /></LazyPage>,
+        element: <Navigate to="/start" replace />,
+      },
+      {
+        path: '/start',
+        element: <LazyPage><Start /></LazyPage>,
       },
       {
         path: '/notes',
@@ -80,18 +96,27 @@ export const routes: RouteObject[] = [
         path: '/notes/:id',
         element: <LazyPage><NoteList /></LazyPage>,
       },
-      // v2：旧 AI 路由重定向到 /notes（AI 对话已唯一化为浮层）
+      // v3：独立 AI 写作页
+      {
+        path: '/ai-writing',
+        element: <LazyPage><AIWriting /></LazyPage>,
+      },
+      {
+        path: '/ai-writing/:sessionId',
+        element: <LazyPage><AIWriting /></LazyPage>,
+      },
+      // 兼容旧 AI 路由：重定向到 /ai-writing
       {
         path: '/chat',
-        element: <Navigate to="/notes" replace />,
+        element: <Navigate to="/ai-writing" replace />,
       },
       {
         path: '/chat/:sessionId',
-        element: <Navigate to="/notes" replace />,
+        element: <ChatSessionRedirect />,
       },
       {
         path: '/sessions',
-        element: <Navigate to="/notes" replace />,
+        element: <Navigate to="/ai-writing" replace />,
       },
       {
         path: '/knowledge',
@@ -120,6 +145,10 @@ export const routes: RouteObject[] = [
       {
         path: '/ppt-templates',
         element: <LazyPage><PPTTemplates /></LazyPage>,
+      },
+      {
+        path: '/templates',
+        element: <LazyPage><TemplateCenter /></LazyPage>,
       },
       {
         path: '/usage',
