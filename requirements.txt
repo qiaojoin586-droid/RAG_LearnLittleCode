@@ -1,3 +1,6 @@
+# pip 兼容依赖清单（运行依赖）。
+# uv 用户请使用 pyproject.toml + uv.lock：本文件与 pyproject.toml 的 [project].dependencies 保持同步。
+#
 # ========== Web Framework ==========
 fastapi>=0.115.0
 uvicorn[standard]>=0.34.0

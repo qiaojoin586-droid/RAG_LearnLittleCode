@@ -576,11 +576,56 @@ def _clean_env(key: str, default: str, valid_values: list = None) -> str:
     return value
 
 
+def _ensure_uvicorn_asyncio_run_compat() -> None:
+    """
+    兼容 PyCharm 调试器替换过的 asyncio.run（仅 PyCharm 调试模式生效）。
+
+    背景：
+    - PyCharm 2025.2 默认开启 Registry 键 python.debug.asyncio.repl，
+      调试启动时会用 pydevd_nest_asyncio 的 run(main, debug=False)
+      替换 asyncio.run，该实现不支持 loop_factory 参数。
+    - uvicorn >= 0.36 的 Server.run() 固定以
+      asyncio.run(coro, loop_factory=...) 启动，于是 PyCharm 调试运行报：
+      TypeError: _patch_asyncio.<locals>.run() got an unexpected keyword argument 'loop_factory'
+
+    仅在检测到 asyncio.run 缺少 loop_factory 参数时安装兼容包装：
+    保留原补丁行为、忽略 loop_factory，让 uvicorn 复用 pydevd 管理的调试事件循环。
+    普通运行、生产部署，以及关闭该 Registry 键后的调试运行都不会进入此分支。
+    """
+    import inspect
+    import sys
+
+    if sys.version_info < (3, 12):
+        # Python 3.12 以下 uvicorn 使用自带的 asyncio_run 兼容实现，不传 loop_factory
+        return
+
+    try:
+        parameters = inspect.signature(asyncio.run).parameters
+    except (TypeError, ValueError):
+        return
+    if "loop_factory" in parameters or "main" not in parameters:
+        return
+
+    original_run = asyncio.run
+
+    def _compat_run(main, *, debug=None, loop_factory=None):
+        # 调试模式下事件循环由 pydevd 接管，loop_factory 仅用于选择循环类型，忽略即可
+        if debug is None:
+            return original_run(main)
+        return original_run(main, debug=debug)
+
+    asyncio.run = _compat_run
+
+
 if __name__ == "__main__":
     import logging
-    import uvicorn
     from logging.handlers import TimedRotatingFileHandler
     from pathlib import Path
+
+    # 必须在 import uvicorn 之前安装兼容层：uvicorn._compat 在导入时绑定 asyncio.run
+    _ensure_uvicorn_asyncio_run_compat()
+
+    import uvicorn
 
     # 热重载（审查 P1-2：生产默认关闭；开发时显式设置 UVICORN_RELOAD=true 开启）
     # 说明：reload=True 会 fork 子进程，导致 VSCode 断点无法命中，

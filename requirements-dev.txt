@@ -1,3 +1,6 @@
+# pip 兼容开发/测试依赖清单。
+# uv 用户请使用 pyproject.toml 的 [dependency-groups].dev（uv sync 默认安装）；本文件与其保持同步。
+#
 # ========== 开发/测试依赖（与生产依赖分离，见 requirements.txt） ==========
 # 安装: pip install -r requirements-dev.txt（会先安装 -r requirements.txt 中的生产依赖）
 

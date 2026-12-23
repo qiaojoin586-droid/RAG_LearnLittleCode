@@ -254,7 +254,12 @@ async def run_agent_stream(
         if _is_timeout_error(e):
             yield {"type": "error", "content": "AI 响应超时，请重试"}
         else:
-            yield {"type": "error", "content": "生成失败，请稍后重试"}
+            event = {"type": "error", "content": "生成失败，请稍后重试"}
+            if _is_non_retryable_provider_error(e):
+                # 认证、额度或请求格式错误不会因 Agent 修复轮而改变；
+                # 明确阻止 chat_route / plan_execute_agent 再调用同一供应商。
+                event['retryable'] = False
+            yield event
         return
 
     # 触发 after_agent 钩子
@@ -277,4 +282,34 @@ def _is_timeout_error(e: Exception) -> bool:
             return True
     except ImportError:
         pass
+    return False
+
+
+def _is_non_retryable_provider_error(error: Exception) -> bool:
+    """Recognize provider 4xx failures that an Agent-level repair cannot fix."""
+    pending = [error]
+    seen = set()
+    while pending:
+        current = pending.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+        status = getattr(current, 'status_code', None)
+        response = getattr(current, 'response', None)
+        if status is None and response is not None:
+            status = getattr(response, 'status_code', None)
+        if status in (400, 401, 403, 404, 422):
+            return True
+        if getattr(current, 'reason', None) in {
+            'PROVIDER_AUTH_FAILED', 'PROTOCOL_NOT_IMPLEMENTED',
+            'MESSAGE_ROLE_UNSUPPORTED', 'NATIVE_IMAGE_FORMAT_UNSUPPORTED',
+            'NATIVE_CONTENT_UNSUPPORTED',
+        }:
+            return True
+        cause = getattr(current, '__cause__', None)
+        context = getattr(current, '__context__', None)
+        if cause is not None:
+            pending.append(cause)
+        if context is not None:
+            pending.append(context)
     return False
