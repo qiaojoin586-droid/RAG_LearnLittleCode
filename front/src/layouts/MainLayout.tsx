@@ -183,7 +183,7 @@ function WorkspaceShell() {
         </Suspense>
       )}
 
-      {/* 非 AI 写作页：右下角 AI 助手入口（替代旧 TopBar 的入口） */}
+      {/* 非 AI 写作页：右下角 AI 助手入口 */}
       {!assistantVisible && !isAiWriting && !mobileNavOpen && (
         <button
           type="button"

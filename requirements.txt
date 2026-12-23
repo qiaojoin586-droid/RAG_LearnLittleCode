@@ -83,5 +83,3 @@ prometheus-client>=0.21.0
 
 # ========== PPT 云端渲染（遗留：ppt_renderer_aspose.py 使用，主引擎已切 python-pptx） ==========
 asposeslidescloud>=26.6.0
-
-# 注意：测试依赖已移至 requirements-dev.txt（pytest 系列）

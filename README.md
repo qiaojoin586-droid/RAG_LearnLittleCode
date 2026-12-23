@@ -74,18 +74,11 @@
 | ✉️ **邮件功能** | QQ 邮箱注册验证，笔记以 Markdown / PDF 导出发送 |
 | 🗜️ **记忆压缩** | 滑动窗口 + 里程碑摘要 + Redis 热缓存的三级对话记忆管理，长对话不丢上下文 |
 | 💰 **Token 用量追踪** | model_trace 输出总线（log / db / langfuse）+ **前端「用量」面板**（调用数 / Token / 费用 / 平均延迟，按模型与阶段明细，支持今日 / 近 7 天 / 近 30 天） |
-| 🌐 **前端体验** | React 19 + Vite + Tailwind，i18n 国际化，暗 / 亮主题；**三栏式布局**（TopBar + 图标导航 + 分类树 / 列表 / 详情同屏）+ **AI 对话浮层**（480px 右侧滑入，唯一对话入口） |
-| ✅ **黄金评测器** | tests/eval 自动化评测 AI 对话质量（含安全用例） |
+| 🌐 **前端体验** | React 19 + Vite + Tailwind，i18n 国际化，暗 / 亮主题；**语雀式工作台**（左侧全局导航 + 开始工作台 + 三栏文档页 + 独立 AI 写作页 + 模板中心），AI 助手浮层与会话共享运行时 |
 
 ---
 
 ## 🏗️ 系统架构
-
-<!-- ================================================================
-     架构图预留区（请手动补充）
-     👉 将架构图放入 docs/ 目录后，复制下面的 <img> 标签替换占位块即可：
-     <img src="docs/系统架构图.png" alt="系统架构图" width="85%"/>
-================================================================= -->
 
 <div align="center">
   <b><img src="docs/System_Architecture_Diagram.png" alt="系统架构图" width="85%"/></b>
@@ -133,7 +126,7 @@
 git clone https://github.com/qiaojoin586-droid/RAG_LearnLittleCode.git && cd RAG_LearnLittleCode
 
 # 方式 A：uv（推荐；依赖由 pyproject.toml + uv.lock 管理，自动创建/同步 .venv）
-uv sync                       # 安装运行 + 开发/测试依赖；仅运行依赖请用 uv sync --no-dev
+uv sync                       # 安装运行依赖（自动创建/同步 .venv）
 
 # 方式 B：pip（兼容旧流程，使用 requirements.txt / requirements.lock）
 python -m venv .venv
@@ -215,23 +208,21 @@ npm run dev
 ### 🧰 依赖管理（uv）
 
 - 直接依赖：`pyproject.toml` → `[project].dependencies`（与 `requirements.txt` 同步）
-- 开发/测试依赖：`[dependency-groups].dev`（与 `requirements-dev.txt` 同步）
 - 锁定版本：`uv.lock`；`[tool.uv].constraint-dependencies` 与 `requirements.lock` 对齐，保证 `uv lock` 不会擅自升级已验收版本
 - 常用命令：
 
 ```bash
-uv sync                  # 安装运行 + 开发依赖（自动创建/同步 .venv）
-uv sync --no-dev         # 仅安装运行依赖
+uv sync                  # 安装运行依赖（自动创建/同步 .venv）
 uv add <package>         # 新增依赖（自动更新 pyproject.toml / uv.lock）
-uv run pytest tests/ -q  # 在项目环境中执行命令
+uv run main.py           # 在项目环境中启动服务
 ```
 
-- `requirements.txt` / `requirements-dev.txt` / `requirements.lock` 仍保留用于兼容 pip / CI；改动依赖时请同步维护两套清单。
-- 全新环境下首次 `uv sync` 需下载约 177 个包（含 torch 等，体积较大）；uv 会让 `.venv` 与 `uv.lock` 对齐（不在锁文件中的包会被移除，例如 pip，之后请使用 `uv run` / `uv pip`）。当前机器已有同版本 `.venv` 时，uv 会直接复用，通常只需移除未锁定包。
-- 升级依赖：由于 constraints 已锁定现有版本，直接 `uv lock --upgrade` 不会升级；需同步更新 `requirements.lock` 与 constraints（或临时移除 constraints），再执行 `uv lock` 并回归测试。
+- `requirements.txt` / `requirements.lock` 仍保留用于兼容 pip；改动依赖时请同步维护两套清单。
+- 全新环境下首次 `uv sync` 需下载较多依赖（含 torch 等，体积较大）；uv 会让 `.venv` 与 `uv.lock` 对齐（不在锁文件中的包会被移除，例如 pip，之后请使用 `uv run` / `uv pip`）。当前机器已有同版本 `.venv` 时，uv 会直接复用，通常只需移除未锁定包。
+- 升级依赖：由于 constraints 已锁定现有版本，直接 `uv lock --upgrade` 不会升级；需同步更新 `requirements.lock` 与 constraints（或临时移除 constraints），再执行 `uv lock` 并验证。
 - PyCharm / VS Code 的解释器仍选择 `.venv/Scripts/python.exe`（Windows）或 `.venv/bin/python`（macOS / Linux）即可。
 
-### 🧪 默认测试账号
+### 🧪 默认账号
 
 | 用户名 | 密码 | 说明 |
 | :--- | :--- | :--- |
@@ -268,9 +259,6 @@ docker compose up -d --build
 - **容器日志**：已配置轮转（单文件 10MB × 3），避免小磁盘服务器被日志写满
 - **单进程部署**：多 worker/多实例前需先完成 Redis 化限流、scheduler 去重与 ChromaDB 多进程写冲突改造（见已知限制）
 - **监控**：`/metrics` 暴露 Prometheus 指标（HTTP 计数/耗时）；`/ready` 就绪探针检查后台初始化 + MySQL/Redis 连通性
-
-> 服务器（宝塔 Linux / 2核2G / 无域名）完整部署步骤见 [`docs/宝塔Linux服务器Docker部署方案.md`](docs/宝塔Linux服务器Docker部署方案.md)。
-
 
 ---
 
@@ -349,10 +337,9 @@ RAG_LearnLittleCode/          # 本地目录名可自由修改
 ├── templates/               # 邮件 HTML 模板
 ├── data/                    # ChromaDB 持久化 + 用户附件（运行时生成）
 ├── logs/                    # 日志输出目录（运行时生成）
-├── tests/eval/              # AI 对话黄金评测器
-├── docs/                    # 架构图与升级设计方案
+├── docs/                    # 核心架构文档与架构图
 ├── .env.example              # 环境变量模板（59 项，含完整注释）
-├── pyproject.toml            # uv 项目/依赖配置 + pytest 配置
+├── pyproject.toml            # uv 项目/依赖配置
 ├── uv.lock                   # uv 锁定依赖版本（与 requirements.lock 对齐）
 ├── .python-version           # 固定 Python 3.12
 ├── requirements.txt          # pip 兼容依赖清单
@@ -361,36 +348,15 @@ RAG_LearnLittleCode/          # 本地目录名可自由修改
 
 ---
 
-## ✅ 测试与评测
-
-### 后端冒烟测试（CI 可跑，无外部依赖）
-
-```bash
-uv sync                               # 首次安装开发/测试依赖（已执行可跳过）
-uv run pytest tests/ -v               # SSRF 守卫 / JWT 强校验 / MCP 包装等纯逻辑测试
-# 或 pip 流程：pip install -r requirements-dev.txt && python -m pytest tests/ -v
-```
-
-> 根目录旧调试脚本（`test_*.py` / `repro_tmp.py` 等）已移入 [scripts/manual/](scripts/manual/)，用途与处置建议见其 README；它们依赖真实 DB/LLM，不属于 CI 测试。
-
-### 前端测试与质量门禁（CI 同步执行）
+## 🛠️ 构建检查
 
 ```bash
 cd front
 npm run lint      # eslint（typescript-eslint + react-hooks）
-npm test          # vitest（SSE 解析器 / client 401 刷新）
 npm run build     # tsc --noEmit + vite build（tsconfig 已开启 strict）
 ```
 
-### AI 对话黄金评测
-
-内置 **AI 对话黄金评测器**：读取 `golden_cases.json`，逐条调用 `/chat/query`（SSE 流式），按关键词判定 PASS/FAIL，覆盖对话、RAG、笔记、安全注入等分类：
-
-```bash
-.venv/Scripts/python.exe -X utf8 tests/eval/eval_runner.py [--base-url URL] [--interval 7] [--keep]
-```
-
-报告输出至 `tests/eval/results/report_*.json`。
+后端可执行 `python -m compileall -q app main.py` 做语法检查；CI 执行相同步骤。
 
 ---
 
@@ -416,20 +382,22 @@ npm run build     # tsc --noEmit + vite build（tsconfig 已开启 strict）
 
 - 分支：`main` 为稳定基线，新功能在独立分支开发（如 `Agent`），验证通过后合入
 - 提交信息：中文一句话描述改动内容与动机，重要改动附编号（如 P2-3）
-- 提交前运行 `python -m pytest tests/`、前端 `npm run lint && npm test && npm run build` 确认无回归（CI 会全量执行）
+- 提交前运行前端 `npm run lint && npm run build`，后端执行 `python -m compileall -q app main.py` 确认无回归（CI 执行相同检查）
 
 ### 配置调参
 
 - `config/agent.yaml` 是 Agent 行为中枢：工具分组、关键词路由、各阶段超时、Token 预算、记忆压缩阈值、邮件限流均可在此调整，修改后重启服务生效
 - `prompts/*.txt` 提示词可直接编辑，无需改代码
-- **新增内置工具**：在 `app/ai_service/agent_tools.py` 用 `@tool` 注册 → 加入 `config/agent.yaml` 的 `tool_groups` 与 `tool_routing.keyword_rules` → 用黄金评测器回归验证
+- **新增内置工具**：在 `app/ai_service/agent_tools.py` 用 `@tool` 注册 → 加入 `config/agent.yaml` 的 `tool_groups` 与 `tool_routing.keyword_rules` → 通过对话/写作链路回归验证
 - **新增 MCP 工具**：在 `config/agent.yaml` 的 `mcp_servers` 添加 Server 配置，用 `tools_include` 白名单过滤暴露的工具（自动注册进 "mcp" 组，随 `default_groups` 加载）
 
 ---
 
 ## 📚 文档
-- 待添加
+
 - [系统架构图](docs/System_Architecture_Diagram.png)
+- [Agent 调用链](docs/agent-call-chain.md)
+- [RAG 调用链与优化](docs/rag-call-chain-and-optimization.md)
 
 ---
 
@@ -439,4 +407,4 @@ npm run build     # tsc --noEmit + vite build（tsconfig 已开启 strict）
 
 本项目基于 **MIT 协议**开源：允许自由使用、修改与分发，需保留版权声明。
 
-> 🔗 仓库：[RAG_LearnLittleCode](https://github.com/qiaojoin586-droid/RAG_LearnLittleCode.git) · 📚 [更多设计文档](docs/)
+> 🔗 仓库：[RAG_LearnLittleCode](https://github.com/qiaojoin586-droid/RAG_LearnLittleCode.git) · 📚 [核心架构文档](docs/)

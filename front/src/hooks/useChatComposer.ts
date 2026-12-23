@@ -1,5 +1,5 @@
 /**
- * AI 对话编排 Hook（阶段二：从 AIChat.tsx 抽取，供浮层唯一化使用）
+ * AI 对话编排 Hook（由 ChatRuntimeProvider 统一持有，供 AI 助手浮层与 AI 写作页共享）
  *
  * 封装：发送 / SSE 生命周期 / 附件 / 引用笔记 / PPT 模板 /
  *      Plan 进度 / 反思状态 / 会话列表管理（刷新/切换/重命名/删除）。
@@ -9,7 +9,7 @@
  * onDone 回调记录新会话 ID 并刷新会话列表。
  *
  * 状态复用：messages / sessions / currentSessionId 等沿用 useSessionStore，
- * 浮层是唯一消费方（AIChat 页已废弃），无需独立消息字段。
+ * 无需独立消息字段。
  */
 
 import { useState, useRef, useCallback, useEffect } from 'react';

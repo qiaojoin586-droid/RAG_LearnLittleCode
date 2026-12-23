@@ -12,8 +12,6 @@ const zh = {
   'chat.citation.range': '第 {{start}}–{{end}} 个字符',
   // 导航
   'nav.notes': '笔记',
-  'nav.chat': 'AI 对话',
-  'nav.sessions': '对话历史',
   'nav.review': '今日回顾',
   'nav.recycle_bin': '回收站',
   'nav.knowledge': '知识库',
@@ -25,11 +23,6 @@ const zh = {
   'nav.memory': '记忆文件',
   'nav.about': '关于',
   'nav.logout': '退出登录',
-
-  // 顶部导航栏（v2 新增）
-  'topbar.searchPlaceholder': '搜索笔记... ⌘K',
-  'topbar.assistant': 'Hi, 我是 小云云 ~',
-  'topbar.userMenu': '用户菜单',
 
   // 全局搜索（v2 阶段四新增）
   'gsearch.placeholder': '搜索笔记、会话、知识库...',
@@ -44,7 +37,6 @@ const zh = {
   // AI 对话浮层（v2 新增）
   'assistant.title': 'Hi, 我是 小云云 ~',
   'assistant.subtitle': '基于你的笔记知识库，我可以帮你：',
-  'assistant.viewChat': '对话',
   'assistant.viewHistory': '历史会话',
   'chat.approvals': '待确认操作',
   'chat.approval.create_note_tool': '新建笔记',
@@ -110,12 +102,7 @@ const zh = {
   'assistant.sessionNotFound': '会话不存在或已被删除',
 
   // 弹出式面板（v2 新增）
-  'panel.close': '收起面板',
-  'panel.empty': '暂无数据',
-  'panel.nextReview': '下次复习',
-  'panel.times': '次',
   'panel.chunks': '个分块',
-  'panel.recycleDays': '剩余 {{days}} 天',
 
   // 通用
   'common.save': '保存',

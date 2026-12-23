@@ -12,8 +12,6 @@ const en = {
   'chat.citation.range': 'Characters {{start}}–{{end}}',
   // Navigation
   'nav.notes': 'Notes',
-  'nav.chat': 'AI Chat',
-  'nav.sessions': 'Sessions',
   'nav.review': 'Daily Review',
   'nav.recycle_bin': 'Recycle Bin',
   'nav.knowledge': 'Knowledge Base',
@@ -25,11 +23,6 @@ const en = {
   'nav.memory': 'Memory File',
   'nav.about': 'About',
   'nav.logout': 'Logout',
-
-  // Top bar (v2)
-  'topbar.searchPlaceholder': 'Search notes... ⌘K',
-  'topbar.assistant': "Hi, I'm YUNYUN ~",
-  'topbar.userMenu': 'User menu',
 
   // Global search (v2 phase 4)
   'gsearch.placeholder': 'Search notes, sessions, knowledge base...',
@@ -44,7 +37,6 @@ const en = {
   // AI assistant panel (v2)
   'assistant.title': "Hi, I'm YUNYUN ~",
   'assistant.subtitle': 'Based on your notes knowledge base, I can help you:',
-  'assistant.viewChat': 'Chat',
   'assistant.viewHistory': 'History',
   'chat.approvals': 'Pending approvals',
   'chat.approval.create_note_tool': 'Create note',
@@ -111,12 +103,7 @@ const en = {
   'assistant.sessionNotFound': 'Session not found or deleted',
 
   // Side panel (v2)
-  'panel.close': 'Close panel',
-  'panel.empty': 'No data yet',
-  'panel.nextReview': 'Next review',
-  'panel.times': 'times',
   'panel.chunks': 'chunks',
-  'panel.recycleDays': '{{days}} days left',
 
   // Common
   'common.save': 'Save',
