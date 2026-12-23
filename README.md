@@ -105,7 +105,7 @@
 | 层 | 技术 |
 | :--- | :--- |
 | 前端 | React 19 · TypeScript · Vite · TailwindCSS · TipTap · Zustand · i18next |
-| 后端 | Python 3.10+ · FastAPI · uvicorn · APScheduler |
+| 后端 | Python 3.12+ · FastAPI · uvicorn · APScheduler（uv 管理依赖） |
 | Agent | LangChain · LangGraph · langchain-openai（DashScope 兼容端点）· langchain-mcp-adapters（MCP 客户端）· Langfuse |
 | 外部服务 | DeepL 翻译 · Wolfram Alpha 计算 · Edge TTS 语音 · Tavily 联网搜索（MCP） |
 | 数据库 | MySQL 8 · Redis · ChromaDB（向量库）· rank-bm25（混合召回） |
@@ -119,7 +119,8 @@
 
 | 依赖 | 版本要求 |
 | :--- | :--- |
-| Python | ≥ 3.10 |
+| Python | ≥ 3.12（`.python-version` 固定 3.12） |
+| uv | 推荐（`uv sync` 自动创建/同步 `.venv`；也可继续使用 pip） |
 | Node.js | ≥ 18 |
 | MySQL | 8.x（创建数据库 `raglearn`） |
 | Redis | 服务器 ≥ 6.x（Python 客户端为 `redis 5.x`） |
@@ -131,7 +132,10 @@
 # 克隆项目（仓库名 RAG_LearnLittleCode，克隆目录同名）
 git clone https://github.com/qiaojoin586-droid/RAG_LearnLittleCode.git && cd RAG_LearnLittleCode
 
-# 创建虚拟环境并安装依赖
+# 方式 A：uv（推荐；依赖由 pyproject.toml + uv.lock 管理，自动创建/同步 .venv）
+uv sync                       # 安装运行 + 开发/测试依赖；仅运行依赖请用 uv sync --no-dev
+
+# 方式 B：pip（兼容旧流程，使用 requirements.txt / requirements.lock）
 python -m venv .venv
 .venv\Scripts\activate        # Windows
 source .venv/bin/activate     # macOS / Linux
@@ -189,7 +193,8 @@ CREATE DATABASE raglearn CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ### 2️⃣ 启动后端
 
 ```bash
-python main.py
+uv run main.py
+# 或（已激活 .venv / 使用 pip 流程时）python main.py
 # 或 uvicorn main:app --reload
 ```
 
@@ -203,7 +208,28 @@ npm install
 npm run dev
 ```
 
-浏览器访问 → `http://localhost:5173`
+浏览器访问 → `http://localhost:3000`（端口在 `front/vite.config.ts` 中配置）
+
+> ⚠️ 前端命令必须在 `front/` 目录中执行：项目根目录没有 `package.json`，在根目录执行 `npx vite` 会尝试联网下载 vite，并可能触发 npm 缓存权限错误。使用 IDE 调试前端时，请把 Working directory 设为 `front` 并使用 `npm run dev`（VS Code 可直接选择“前端 Vite Dev（front 目录）”配置）。根目录与 `front/` 的 `.npmrc` 已将 npm 缓存固定到项目内 `.cache/npm-cache`，避免用户级缓存目录（如 `D:\nodejs\node_cache`）不可写导致 `EPERM`。
+
+### 🧰 依赖管理（uv）
+
+- 直接依赖：`pyproject.toml` → `[project].dependencies`（与 `requirements.txt` 同步）
+- 开发/测试依赖：`[dependency-groups].dev`（与 `requirements-dev.txt` 同步）
+- 锁定版本：`uv.lock`；`[tool.uv].constraint-dependencies` 与 `requirements.lock` 对齐，保证 `uv lock` 不会擅自升级已验收版本
+- 常用命令：
+
+```bash
+uv sync                  # 安装运行 + 开发依赖（自动创建/同步 .venv）
+uv sync --no-dev         # 仅安装运行依赖
+uv add <package>         # 新增依赖（自动更新 pyproject.toml / uv.lock）
+uv run pytest tests/ -q  # 在项目环境中执行命令
+```
+
+- `requirements.txt` / `requirements-dev.txt` / `requirements.lock` 仍保留用于兼容 pip / CI；改动依赖时请同步维护两套清单。
+- 全新环境下首次 `uv sync` 需下载约 177 个包（含 torch 等，体积较大）；uv 会让 `.venv` 与 `uv.lock` 对齐（不在锁文件中的包会被移除，例如 pip，之后请使用 `uv run` / `uv pip`）。当前机器已有同版本 `.venv` 时，uv 会直接复用，通常只需移除未锁定包。
+- 升级依赖：由于 constraints 已锁定现有版本，直接 `uv lock --upgrade` 不会升级；需同步更新 `requirements.lock` 与 constraints（或临时移除 constraints），再执行 `uv lock` 并回归测试。
+- PyCharm / VS Code 的解释器仍选择 `.venv/Scripts/python.exe`（Windows）或 `.venv/bin/python`（macOS / Linux）即可。
 
 ### 🧪 默认测试账号
 
@@ -326,7 +352,11 @@ RAG_LearnLittleCode/          # 本地目录名可自由修改
 ├── tests/eval/              # AI 对话黄金评测器
 ├── docs/                    # 架构图与升级设计方案
 ├── .env.example              # 环境变量模板（59 项，含完整注释）
-└── requirements.txt
+├── pyproject.toml            # uv 项目/依赖配置 + pytest 配置
+├── uv.lock                   # uv 锁定依赖版本（与 requirements.lock 对齐）
+├── .python-version           # 固定 Python 3.12
+├── requirements.txt          # pip 兼容依赖清单
+└── requirements.lock         # pip 兼容锁定版本
 ```
 
 ---
@@ -336,8 +366,9 @@ RAG_LearnLittleCode/          # 本地目录名可自由修改
 ### 后端冒烟测试（CI 可跑，无外部依赖）
 
 ```bash
-pip install -r requirements-dev.txt   # 开发/测试依赖（生产依赖见 requirements.txt）
-python -m pytest tests/ -v            # SSRF 守卫 / JWT 强校验 / MCP 包装等纯逻辑测试
+uv sync                               # 首次安装开发/测试依赖（已执行可跳过）
+uv run pytest tests/ -v               # SSRF 守卫 / JWT 强校验 / MCP 包装等纯逻辑测试
+# 或 pip 流程：pip install -r requirements-dev.txt && python -m pytest tests/ -v
 ```
 
 > 根目录旧调试脚本（`test_*.py` / `repro_tmp.py` 等）已移入 [scripts/manual/](scripts/manual/)，用途与处置建议见其 README；它们依赖真实 DB/LLM，不属于 CI 测试。
